@@ -1,0 +1,102 @@
+diff --git a/kimodo/demo/app.py b/kimodo/demo/app.py
+index a84fea1..c75925f 100644
+--- a/kimodo/demo/app.py
++++ b/kimodo/demo/app.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified by Kimodo-XPU contributors: Intel XPU device selection.
+ 
+ import base64
+ import os
+@@ -16,7 +17,7 @@ from kimodo.assets import DEMO_ASSETS_ROOT
+ from kimodo.model.load_model import load_model
+ from kimodo.model.registry import resolve_model_name
+ from kimodo.skeleton import SkeletonBase, SOMASkeleton30
+-from kimodo.tools import load_json
++from kimodo.tools import inference_device, load_json
+ from kimodo.viz import viser_utils
+ from kimodo.viz.viser_utils import (
+     Character,
+@@ -54,7 +55,7 @@ from .state import ClientSession, ModelBundle
+ 
+ class Demo:
+     def __init__(self, default_model_name: str = DEFAULT_MODEL):
+-        self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
++        self.device = inference_device()
+         print(f"Using device: {self.device}")
+         self.models: dict[str, ModelBundle] = {}
+         self._text_encoder = None
+@@ -504,7 +505,7 @@ class Demo:
+ 
+         Trigger auto-restart if corrupted.
+         """
+-        if self.device == "cpu":
++        if torch.device(self.device).type != "cuda":
+             return True
+         try:
+             torch.tensor([1.0], device=self.device) + torch.tensor([1.0], device=self.device)
+diff --git a/kimodo/scripts/generate.py b/kimodo/scripts/generate.py
+index e74f951..ce64112 100644
+--- a/kimodo/scripts/generate.py
++++ b/kimodo/scripts/generate.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified by Kimodo-XPU contributors: Intel XPU device selection.
+ 
+ import argparse
+ import os
+@@ -14,7 +15,7 @@ from kimodo.exports.motion_io import save_kimodo_npz
+ from kimodo.meta import load_prompts_from_meta
+ from kimodo.model.cfg import CFG_TYPES
+ from kimodo.model.registry import get_model_info
+-from kimodo.tools import load_json, save_json, seed_everything
++from kimodo.tools import inference_device, load_json, save_json, seed_everything
+ 
+ 
+ def parse_args():
+@@ -274,7 +275,7 @@ def get_generation_inputs(args, fps: float):
+ 
+ 
+ def main():
+-    device = "cuda:0" if torch.cuda.is_available() else "cpu"
++    device = inference_device()
+     print(f"Using device: {device}")
+ 
+     args = parse_args()
+diff --git a/kimodo/tools.py b/kimodo/tools.py
+index 2502950..13e65cc 100644
+--- a/kimodo/tools.py
++++ b/kimodo/tools.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified by Kimodo-XPU contributors: Intel XPU device selection.
+ """Shared utilities: validation decorator, batching, JSON I/O, seeding, tensor conversion."""
+ 
+ import inspect
+@@ -302,6 +303,23 @@ def to_torch(obj, device=None, dtype=None):
+     return obj
+ 
+ 
++def inference_device() -> str:
++    """Honor explicit placement and avoid silent CPU fallback when XPU is requested."""
++    import os
++
++    requested = os.environ.get("KIMODO_DEVICE")
++    if requested:
++        device = torch.device(requested)
++        if device.type == "xpu" and not (hasattr(torch, "xpu") and torch.xpu.is_available()):
++            raise RuntimeError("Intel XPU unavailable. Check the Level Zero runtime and PyTorch build.")
++        return str(device)
++    if torch.cuda.is_available():
++        return "cuda:0"
++    if hasattr(torch, "xpu") and torch.xpu.is_available():
++        return "xpu:0"
++    return "cpu"
++
++
+ def seed_everything(seed: int, deterministic: bool = False) -> None:
+     """Seed all random number generators."""
+     random.seed(seed)  # for Python random module.

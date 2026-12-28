@@ -1,0 +1,39 @@
+diff --git a/kimodo/model/llm2vec/llm2vec.py b/kimodo/model/llm2vec/llm2vec.py
+index 6d01f57..8a14be8 100644
+--- a/kimodo/model/llm2vec/llm2vec.py
++++ b/kimodo/model/llm2vec/llm2vec.py
+@@ -18,6 +18,7 @@
+ # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ # FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ # DEALINGS IN THE SOFTWARE.
++# Modified by Kimodo-XPU contributors: explicit MNTP adapter loading.
+ 
+ 
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+@@ -133,7 +134,16 @@ class LLM2Vec(nn.Module):
+ 
+         model_class = cls._get_model_class(config_class_name, enable_bidirectional=enable_bidirectional)
+ 
+-        model = model_class.from_pretrained(base_model_name_or_path, **kwargs)
++        # Load the MNTP adapter once via PEFT. Transformers' automatic adapter
++        # loader mismatches the LoRA keys for the bidirectional Llama backbone.
++        mntp = base_model_name_or_path == "McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp"
++        if mntp:
++            from peft import PeftConfig
++
++            backbone = PeftConfig.from_pretrained(base_model_name_or_path).base_model_name_or_path
++        else:
++            backbone = base_model_name_or_path
++        model = model_class.from_pretrained(backbone, **kwargs)
+ 
+         if os.path.isdir(base_model_name_or_path) and os.path.exists(f"{base_model_name_or_path}/config.json"):
+             with open(f"{base_model_name_or_path}/config.json", "r") as fIn:
+@@ -142,7 +152,7 @@ class LLM2Vec(nn.Module):
+             model.config._name_or_path = config._name_or_path
+ 
+         # For special case where config.json and adapter weights are in the same directory
+-        if hasattr(model, "peft_config"):
++        if mntp or hasattr(model, "peft_config"):
+             model = PeftModel.from_pretrained(
+                 model,
+                 base_model_name_or_path,
