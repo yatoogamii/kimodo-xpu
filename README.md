@@ -2,8 +2,18 @@
 
 Run [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) on an Intel GPU using
 PyTorch XPU. Generate motion from text, edit it in NVIDIA's browser interface,
-and export the result. The tested setup runs motion diffusion on the GPU and
-the LLM2Vec text encoder on the CPU.
+and export the result. 
+
+<p align="center">
+  <img src="./assets/demo.gif"
+       alt="Kimodo-XPU generating a human animation on Intel Arc B580"
+       width="900">
+</p>
+
+<p align="center">
+  <em>Motion generation on Intel Arc B580 12 GB using
+  PyTorch XPU and CPU text encoding.</em>
+</p>
 
 This is an unofficial community patch set, independent of NVIDIA and Intel.
 
