@@ -1,0 +1,35 @@
+diff --git a/kimodo/demo/app.py b/kimodo/demo/app.py
+index c75925f..28625fc 100644
+--- a/kimodo/demo/app.py
++++ b/kimodo/demo/app.py
+@@ -342,8 +342,9 @@ class Demo:
+ 
+         self.client_sessions[client.client_id] = session
+ 
+-        # Initialize default character for this client
++        # Kimodo-XPU: generation needs a fully initialized character.
+         self.add_character_motion(client, session.skeleton)
++        gui_elements.gui_generate_button.disabled = False
+ 
+     def on_client_connect(self, client: viser.ClientHandle) -> None:
+         """Initialize GUI and state for each new client."""
+diff --git a/kimodo/demo/ui.py b/kimodo/demo/ui.py
+index 7d9f5e3..cfee475 100644
+--- a/kimodo/demo/ui.py
++++ b/kimodo/demo/ui.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified by Kimodo-XPU contributors: gate generation during client startup.
+ 
+ # ruff: noqa: I001
+ import math
+@@ -446,7 +447,7 @@ def create_gui(
+                     visible="g1" in _model_name,
+                 )
+ 
+-            gui_generate_button = client.gui.add_button("Generate", color="green")
++            gui_generate_button = client.gui.add_button("Generate", color="green", disabled=True)
+         with client.gui.add_folder("Constraints", expand_by_default=False):
+             gui_gizmo_space_dropdown = client.gui.add_dropdown(
+                 "Gizmo space",

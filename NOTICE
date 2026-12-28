@@ -6,7 +6,8 @@ Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 Licensed under the Apache License, Version 2.0.
 
 Kimodo-XPU contributors modified device selection in kimodo/tools.py,
-kimodo/demo/app.py and kimodo/scripts/generate.py, and adapter loading
+kimodo/demo/app.py and kimodo/scripts/generate.py, browser initialization
+in kimodo/demo/app.py and kimodo/demo/ui.py, and adapter loading
 in kimodo/model/llm2vec/llm2vec.py. The latter includes code from
 McGill NLP's LLM2Vec (https://github.com/McGill-NLP/llm2vec).
 

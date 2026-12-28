@@ -1,0 +1,30 @@
+services:
+  kimodo:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: kimodo-xpu:0.1.0-alpha
+    pull_policy: never
+    init: true
+    devices:
+      - "${RENDER_DEVICE:-/dev/dri/renderD128}:${RENDER_DEVICE:-/dev/dri/renderD128}:rw"
+    group_add:
+      - "${RENDER_GID:?Set RENDER_GID to the numeric group of the Intel render device (see docker/README.md)}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${KIMODO_PORT:-7860}:7860"
+    volumes:
+      - hf-data:/home/ubuntu/huggingface
+      - examples:/opt/kimodo/kimodo/assets/demo/examples
+    command: ["kimodo_demo", "--model", "${KIMODO_MODEL:-Kimodo-SOMA-RP-v1.2}"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/', timeout=4).close()"]
+      start_period: 10m
+      interval: 30s
+      timeout: 6s
+      retries: 3
+
+volumes:
+  hf-data:
+  examples:

@@ -6,8 +6,16 @@ and export the result. The tested setup runs motion diffusion on the GPU and
 the LLM2Vec text encoder on the CPU.
 
 This is an unofficial community patch set, independent of NVIDIA and Intel.
-It contains two reviewable patches and an offline readiness check. You manage
-your own drivers, Python environment, packages and model access.
+
+## Choose a setup · v0.1.0-alpha
+
+- **[Manual](#before-you-start):** manage your own Python packages and apply
+  the patches to a local checkout.
+- **[Docker Compose](docker/README.md):** build a local Linux image for the web
+  interface, then start and stop it with Compose. The container supplies its
+  own Python and Intel user-space libraries. No host driver installer is included.
+
+Both routes require a working host GPU driver and your own model access.
 
 ## What changed
 
@@ -15,6 +23,7 @@ your own drivers, Python environment, packages and model access.
 | --- | --- |
 | [01-intel-xpu](patches/01-intel-xpu.patch) | Shares device selection between the CLI and demo, supports `KIMODO_DEVICE`, and skips the CUDA health check on other devices. |
 | [02-llm2vec](patches/02-llm2vec.patch) | Loads the standard Llama 3 MNTP backbone and its adapter explicitly via PEFT to avoid mismatched LoRA keys. Independent of XPU. |
+| [03-demo-ready](patches/03-demo-ready.patch) | Keeps Generate disabled while the browser session initializes its first character. |
 
 When `KIMODO_DEVICE` is unset, the patched code tries CUDA, XPU, then CPU.
 Set `KIMODO_DEVICE=xpu:0` to request Intel explicitly and fail if XPU is
@@ -47,12 +56,12 @@ the **source** the patches were tested against; it doesn't select package versio
 ```bash
 git clone https://github.com/nv-tlabs/kimodo.git upstream
 git -C upstream checkout --detach e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954
-git -C upstream apply --check ../patches/01-intel-xpu.patch ../patches/02-llm2vec.patch
-git -C upstream apply ../patches/01-intel-xpu.patch ../patches/02-llm2vec.patch
+git -C upstream apply --check ../patches/01-intel-xpu.patch ../patches/02-llm2vec.patch ../patches/03-demo-ready.patch
+git -C upstream apply ../patches/01-intel-xpu.patch ../patches/02-llm2vec.patch ../patches/03-demo-ready.patch
 git -C upstream diff
 ```
 
-For device support alone, omit `02-llm2vec.patch` from both commands.
+For device support alone, use only `01-intel-xpu.patch` in both commands.
 If the check fails, verify the revision and look for existing edits before applying.
 
 ### 2. Prepare your environment
@@ -110,8 +119,8 @@ To start with the robot skeleton, substitute `Kimodo-G1-RP-v1`.
 From the same root, reverse only the patches you applied:
 
 ```bash
-git -C upstream apply --reverse --check ../patches/02-llm2vec.patch ../patches/01-intel-xpu.patch
-git -C upstream apply --reverse ../patches/02-llm2vec.patch ../patches/01-intel-xpu.patch
+git -C upstream apply --reverse --check ../patches/03-demo-ready.patch ../patches/02-llm2vec.patch ../patches/01-intel-xpu.patch
+git -C upstream apply --reverse ../patches/03-demo-ready.patch ../patches/02-llm2vec.patch ../patches/01-intel-xpu.patch
 ```
 
 ## Compatibility reports

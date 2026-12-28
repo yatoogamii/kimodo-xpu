@@ -1,0 +1,12 @@
+**
+!docker/
+docker/*
+!docker/Dockerfile
+!patches/
+patches/*
+!patches/01-intel-xpu.patch
+!patches/02-llm2vec.patch
+!patches/03-demo-ready.patch
+!preflight.py
+!LICENSE
+!NOTICE
